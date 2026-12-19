@@ -1,0 +1,164 @@
+use "@/core"
+use "@/graphics"
+use "./config"
+use "./game"
+
+fn ink(r i32, g i32, b i32) Color:
+    return Color::create(r as u8, g as u8, b as u8, 255 as u8)
+
+fn rgb(id Ink) Color:
+    match id:
+        case Ink::BG:		return ink(16, 18, 24)
+        case Ink::GRID:		return ink(28, 32, 42)
+        case Ink::PANEL:	return ink(12, 14, 18)
+        case Ink::TEXT:		return ink(230, 234, 238)
+        case Ink::DIM:		return ink(120, 130, 142)
+        case Ink::GHOST:	return ink(54, 60, 74)
+        case Ink::I:		return ink(64, 196, 214)
+        case Ink::O:		return ink(230, 196, 64)
+        case Ink::T:		return ink(168, 92, 214)
+        case Ink::S:		return ink(72, 196, 104)
+        case Ink::Z:		return ink(220, 72, 84)
+        case Ink::J:		return ink(72, 112, 220)
+        case Ink::L:		return ink(230, 140, 56)
+        default:
+            return ink(0, 0, 0)
+
+fn piece(kind i32) Color:
+    match kind:
+        case 0: return rgb(Ink::I)
+        case 1: return rgb(Ink::O)
+        case 2: return rgb(Ink::T)
+        case 3: return rgb(Ink::S)
+        case 4: return rgb(Ink::Z)
+        case 5: return rgb(Ink::J)
+        case 6: return rgb(Ink::L)
+        default:
+            return rgb(Ink::GRID)
+
+fn put(pixels &Array<Color>, x i32, y i32, color Color):
+    if x < 0 or y < 0 or x >= config::WIDTH or y >= config::HEIGHT:
+        return
+    pixels[y * config::WIDTH + x] = color
+
+fn fill(pixels &Array<Color>, color Color):
+    i i32 = 0
+    n i32 = config::WIDTH * config::HEIGHT
+    while i < n:
+        pixels[i] = color
+        i += 1
+
+fn box(pixels &Array<Color>, x i32, y i32, w i32, h i32, color Color):
+    py i32 = y
+    while py < y + h:
+        px i32 = x
+        while px < x + w:
+            put(&pixels, px, py, color)
+            px += 1
+        py += 1
+
+fn glyph(ch char) i32:
+    match ch:
+        case '0': return 31599
+        case '1': return 11415
+        case '2': return 29671
+        case '3': return 29647
+        case '4': return 23497
+        case '5': return 31183
+        case '6': return 31215
+        case '7': return 29330
+        case '8': return 31727
+        case '9': return 31695
+        case 'A': return 11245
+        case 'C': return 14627
+        case 'E': return 31143
+        case 'I': return 29847
+        case 'L': return 18727
+        case 'N': return 24557
+        case 'O': return 31599
+        case 'P': return 27566
+        case 'R': return 27561
+        case 'S': return 31183
+        case 'T': return 29842
+        case 'U': return 23407
+        case 'V': return 23402
+        case 'X': return 23213
+        default:
+            return 0
+
+fn stamp(pixels &Array<Color>, text String, x i32, y i32, scale i32, color Color):
+    i i32 = 0
+    while i < text.size:
+        bits i32 = glyph(text[i])
+        row i32 = 0
+        while row < 5:
+            col i32 = 0
+            while col < 3:
+                bit i32 = 14 - (row * 3 + col)
+                on i32 = (bits / (1 << bit)) % 2
+                if on == 1:
+                    box(&pixels, x + col * scale, y + row * scale, scale, scale, color)
+                col += 1
+            row += 1
+        x += 4 * scale
+        i += 1
+
+fn tile(pixels &Array<Color>, x i32, y i32, color Color):
+    px i32 = x * config::CELL
+    py i32 = y * config::CELL
+    box(&pixels, px, py, config::CELL, config::CELL, rgb(Ink::GRID))
+    box(&pixels, px + config::PAD, py + config::PAD, config::CELL - config::PAD * 2, config::CELL - config::PAD * 2, color)
+
+fn paint_board(pixels &Array<Color>, game &Game):
+    y i32 = 0
+    while y < config::ROWS:
+        x i32 = 0
+        while x < config::COLS:
+            value i32 = game.cells[y * config::COLS + x]
+            if value == 0:
+                box(&pixels, x * config::CELL, y * config::CELL, config::CELL, config::CELL, rgb(Ink::GRID))
+                box(&pixels, x * config::CELL + 1, y * config::CELL + 1, config::CELL - 2, config::CELL - 2, rgb(Ink::BG))
+            else:
+                tile(&pixels, x, y, piece(value - 1))
+            x += 1
+        y += 1
+
+fn paint_piece(pixels &Array<Color>, game &Game, kind i32, rot i32, x i32, y i32, color Color):
+    i i32 = 0
+    while i < 4:
+        cx i32 = x + shape_x(kind, rot, i)
+        cy i32 = y + shape_y(kind, rot, i)
+        if cy >= 0:
+            tile(&pixels, cx, cy, color)
+        i += 1
+
+fn paint_next(pixels &Array<Color>, game &Game):
+    ox i32 = config::BOARD_W + 36
+    oy i32 = 78
+    i i32 = 0
+    while i < 4:
+        cx i32 = shape_x(game.next, 0, i)
+        cy i32 = shape_y(game.next, 0, i)
+        box(&pixels, ox + cx * 18, oy + cy * 18, 16, 16, piece(game.next))
+        i += 1
+
+fn paint(pixels &Array<Color>, game &Game):
+    fill(&pixels, rgb(Ink::PANEL))
+    paint_board(&pixels, &game)
+    if not game.dead:
+        gy i32 = game.ghost_y()
+        paint_piece(&pixels, &game, game.kind, game.rot, game.x, gy, rgb(Ink::GHOST))
+        paint_piece(&pixels, &game, game.kind, game.rot, game.x, game.y, piece(game.kind))
+    box(&pixels, config::BOARD_W, 0, config::SIDE, config::HEIGHT, rgb(Ink::PANEL))
+    stamp(&pixels, "NEXT", config::BOARD_W + 28, 28, 3, rgb(Ink::DIM))
+    paint_next(&pixels, &game)
+    stamp(&pixels, "SCORE", config::BOARD_W + 28, 180, 3, rgb(Ink::DIM))
+    score String = $"{game.score}"
+    stamp(&pixels, score, config::BOARD_W + 28, 210, 3, rgb(Ink::TEXT))
+    stamp(&pixels, "LINES", config::BOARD_W + 28, 270, 3, rgb(Ink::DIM))
+    lines String = $"{game.lines}"
+    stamp(&pixels, lines, config::BOARD_W + 28, 300, 3, rgb(Ink::TEXT))
+    if game.dead:
+        stamp(&pixels, "OVER", config::BOARD_W / 2 - 32, config::HEIGHT / 2 - 8, 3, rgb(Ink::TEXT))
+    if game.paused:
+        stamp(&pixels, "PAUSE", config::BOARD_W / 2 - 40, config::HEIGHT / 2 - 8, 3, rgb(Ink::TEXT))

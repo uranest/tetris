@@ -1,0 +1,147 @@
+use "@/core"
+use "@/posix"
+use "@/cstd"
+use "./config"
+
+fn nth(i i32, a i32, b i32, c i32, d i32) i32:
+    if i == 0:
+        return a
+    if i == 1:
+        return b
+    if i == 2:
+        return c
+    return d
+
+fn shape_x(kind i32, rot i32, i i32) i32:
+    r i32 = rot % 4
+    if kind == 0:
+        if r == 0 or r == 2:
+            return nth(i, 0, 1, 2, 3)
+        if r == 1:
+            return nth(i, 2, 2, 2, 2)
+        return nth(i, 1, 1, 1, 1)
+    if kind == 1:
+        return nth(i, 1, 2, 1, 2)
+    if kind == 2:
+        if r == 0:
+            return nth(i, 1, 0, 1, 2)
+        if r == 1:
+            return nth(i, 1, 1, 2, 1)
+        if r == 2:
+            return nth(i, 0, 1, 2, 1)
+        return nth(i, 1, 0, 1, 1)
+    if kind == 3:
+        if r == 0:
+            return nth(i, 1, 2, 0, 1)
+        if r == 1:
+            return nth(i, 1, 1, 2, 2)
+        if r == 2:
+            return nth(i, 1, 2, 0, 1)
+        return nth(i, 0, 0, 1, 1)
+    if kind == 4:
+        if r == 0:
+            return nth(i, 0, 1, 1, 2)
+        if r == 1:
+            return nth(i, 2, 1, 2, 1)
+        if r == 2:
+            return nth(i, 0, 1, 1, 2)
+        return nth(i, 1, 0, 1, 0)
+    if kind == 5:
+        if r == 0:
+            return nth(i, 0, 0, 1, 2)
+        if r == 1:
+            return nth(i, 1, 2, 1, 1)
+        if r == 2:
+            return nth(i, 0, 1, 2, 2)
+        return nth(i, 1, 1, 0, 1)
+    if r == 0:
+        return nth(i, 2, 0, 1, 2)
+    if r == 1:
+        return nth(i, 1, 1, 1, 2)
+    if r == 2:
+        return nth(i, 0, 1, 2, 0)
+    return nth(i, 0, 1, 1, 1)
+
+fn shape_y(kind i32, rot i32, i i32) i32:
+    r i32 = rot % 4
+    if kind == 0:
+        if r == 0:
+            return nth(i, 1, 1, 1, 1)
+        if r == 1:
+            return nth(i, 0, 1, 2, 3)
+        if r == 2:
+            return nth(i, 2, 2, 2, 2)
+        return nth(i, 0, 1, 2, 3)
+    if kind == 1:
+        return nth(i, 0, 0, 1, 1)
+    if kind == 2:
+        if r == 0:
+            return nth(i, 0, 1, 1, 1)
+        if r == 1:
+            return nth(i, 0, 1, 1, 2)
+        if r == 2:
+            return nth(i, 1, 1, 1, 2)
+        return nth(i, 0, 1, 1, 2)
+    if kind == 3:
+        if r == 0:
+            return nth(i, 0, 0, 1, 1)
+        if r == 1:
+            return nth(i, 0, 1, 1, 2)
+        if r == 2:
+            return nth(i, 1, 1, 2, 2)
+        return nth(i, 0, 1, 1, 2)
+    if kind == 4:
+        if r == 0:
+            return nth(i, 0, 0, 1, 1)
+        if r == 1:
+            return nth(i, 0, 1, 1, 2)
+        if r == 2:
+            return nth(i, 1, 1, 2, 2)
+        return nth(i, 0, 1, 1, 2)
+    if kind == 5:
+        if r == 0:
+            return nth(i, 0, 1, 1, 1)
+        if r == 1:
+            return nth(i, 0, 0, 1, 2)
+        if r == 2:
+            return nth(i, 1, 1, 1, 2)
+        return nth(i, 0, 1, 2, 2)
+    if r == 0:
+        return nth(i, 0, 1, 1, 1)
+    if r == 1:
+        return nth(i, 0, 1, 2, 2)
+    if r == 2:
+        return nth(i, 1, 1, 1, 2)
+    return nth(i, 0, 0, 1, 2)
+
+struct Game:
+    cells Array<i32>
+    bag Array<i32>
+    kind i32
+    rot i32
+    x i32
+    y i32
+    next i32
+    score i32
+    lines i32
+    drop_ms i64
+    dead bool
+    paused bool
+
+    use "./game/methods"
+
+operator = (left &Game, right &Game):
+    left.cells.clear()
+    left.bag.clear()
+    left.cells = right.cells
+    left.bag = right.bag
+    left.kind = right.kind
+    left.rot = right.rot
+    left.x = right.x
+    left.y = right.y
+    left.next = right.next
+    left.score = right.score
+    left.lines = right.lines
+    left.drop_ms = right.drop_ms
+    left.dead = right.dead
+    left.paused = right.paused

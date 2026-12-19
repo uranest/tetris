@@ -1,0 +1,173 @@
+fn at(x i32, y i32) i32:
+    if x < 0 or y < 0 or x >= config::COLS or y >= config::ROWS:
+        return 1
+    return self.cells[y * config::COLS + x]
+
+fn put(x i32, y i32, value i32):
+    if x < 0 or y < 0 or x >= config::COLS or y >= config::ROWS:
+        return
+    self.cells[y * config::COLS + x] = value
+
+fn fits(kind i32, rot i32, x i32, y i32) bool:
+    i i32 = 0
+    while i < 4:
+        cx i32 = x + shape_x(kind, rot, i)
+        cy i32 = y + shape_y(kind, rot, i)
+        if cx < 0 or cx >= config::COLS or cy >= config::ROWS:
+            return False
+        if cy >= 0 and self.at(cx, cy) != 0:
+            return False
+        i += 1
+    return True
+
+fn fill_bag():
+    self.bag.clear()
+    i i32 = 0
+    while i < 7:
+        self.bag.push(i)
+        i += 1
+    i = 6
+    while i > 0:
+        j i32 = cstd::rand() % (i + 1)
+        tmp i32 = self.bag[i]
+        self.bag[i] = self.bag[j]
+        self.bag[j] = tmp
+        i -= 1
+
+fn take() i32:
+    if self.bag.size == 0:
+        self.fill_bag()
+    kind i32 = self.bag[0]
+    self.bag.remove(0)
+    return kind
+
+fn pace():
+    level i32 = self.lines / 10
+    ms i64 = config::DROP_MS - (level as i64) * 60
+    if ms < config::FAST_MS:
+        ms = config::FAST_MS
+    self.drop_ms = ms
+
+fn spawn():
+    self.kind = self.next
+    self.next = self.take()
+    self.rot = 0
+    self.x = 3
+    self.y = 0
+    if not self.fits(self.kind, self.rot, self.x, self.y):
+        self.dead = True
+
+fn lock():
+    i i32 = 0
+    while i < 4:
+        cx i32 = self.x + shape_x(self.kind, self.rot, i)
+        cy i32 = self.y + shape_y(self.kind, self.rot, i)
+        self.put(cx, cy, self.kind + 1)
+        i += 1
+
+fn clear_lines() i32:
+    cleared i32 = 0
+    y i32 = config::ROWS - 1
+    while y >= 0:
+        full bool = True
+        x i32 = 0
+        while x < config::COLS:
+            if self.at(x, y) == 0:
+                full = False
+            x += 1
+        if full:
+            row i32 = y
+            while row > 0:
+                x = 0
+                while x < config::COLS:
+                    self.put(x, row, self.at(x, row - 1))
+                    x += 1
+                row -= 1
+            x = 0
+            while x < config::COLS:
+                self.put(x, 0, 0)
+                x += 1
+            cleared += 1
+        else:
+            y -= 1
+    return cleared
+
+fn settle():
+    self.lock()
+    gained i32 = self.clear_lines()
+    if gained == 1:
+        self.score += 100
+    if gained == 2:
+        self.score += 300
+    if gained == 3:
+        self.score += 500
+    if gained == 4:
+        self.score += 800
+    self.lines += gained
+    self.pace()
+    self.spawn()
+
+pub fn create() Game:
+    game Game
+    cstd::srand(time::now() as u32)
+    i i32 = 0
+    while i < config::COLS * config::ROWS:
+        game.cells.push(0)
+        i += 1
+    game.fill_bag()
+    game.next = game.take()
+    game.score = 0
+    game.lines = 0
+    game.drop_ms = config::DROP_MS
+    game.dead = False
+    game.paused = False
+    game.spawn()
+    return game
+
+fn shift(dx i32, dy i32) bool:
+    if self.dead or self.paused:
+        return False
+    if self.fits(self.kind, self.rot, self.x + dx, self.y + dy):
+        self.x += dx
+        self.y += dy
+        return True
+    return False
+
+fn rotate():
+    if self.dead or self.paused:
+        return
+    next i32 = (self.rot + 1) % 4
+    if self.fits(self.kind, next, self.x, self.y):
+        self.rot = next
+        return
+    if self.fits(self.kind, next, self.x - 1, self.y):
+        self.x -= 1
+        self.rot = next
+        return
+    if self.fits(self.kind, next, self.x + 1, self.y):
+        self.x += 1
+        self.rot = next
+        return
+    if self.fits(self.kind, next, self.x, self.y - 1):
+        self.y -= 1
+        self.rot = next
+
+fn drop_one():
+    if self.dead or self.paused:
+        return
+    if not self.shift(0, 1):
+        self.settle()
+
+fn hard():
+    if self.dead or self.paused:
+        return
+    while self.fits(self.kind, self.rot, self.x, self.y + 1):
+        self.y += 1
+        self.score += 1
+    self.settle()
+
+fn ghost_y() i32:
+    y i32 = self.y
+    while self.fits(self.kind, self.rot, self.x, y + 1):
+        y += 1
+    return y

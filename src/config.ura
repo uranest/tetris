@@ -1,0 +1,17 @@
+mod config:
+    CELL     i32 = 28
+    COLS     i32 = 10
+    ROWS     i32 = 20
+    SIDE     i32 = 168
+    BOARD_W  i32 = COLS * CELL
+    BOARD_H  i32 = ROWS * CELL
+    WIDTH    i32 = BOARD_W + SIDE
+    HEIGHT   i32 = BOARD_H
+    DROP_MS  i64 = 700
+    FAST_MS  i64 = 80
+    SOFT_MS  i64 = 40
+    MOVE_MS  i64 = 90
+    FPS_MS   i64 = 16
+    PAD      i32 = 2
+
+enum Ink: BG, GRID, PANEL, TEXT, DIM, GHOST, I, O, T, S, Z, J, L

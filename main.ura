@@ -1,0 +1,127 @@
+use "@/core"
+
+type Status = Promise<i32>
+
+use "@/posix"
+use "@/graphics"
+use "./src/config"
+use "./src/game"
+use "./src/draw"
+
+fn title(game &Game) String:
+    if game.dead:
+        return $"tetris  over  score {game.score}  r restart"
+    if game.paused:
+        return $"tetris  paused  score {game.score}"
+    return $"tetris  score {game.score}  lines {game.lines}"
+
+fn main() i32:
+    match Window::create("tetris", config::WIDTH, config::HEIGHT):
+        case fail(e):
+            io::err($"{e}\n")
+            return 1
+        case pending():
+            return 1
+        case ok(window):
+            arena Heap = Heap::arena(4 * 1024 * 1024)
+            event Event
+            clock time::Clock = time::Clock::create()
+            fall time::Clock = time::Clock::create()
+            slide time::Clock = time::Clock::create()
+            soft time::Clock = time::Clock::create()
+            left bool = False
+            right bool = False
+            down bool = False
+
+            @heap arena:
+            pixels Array<Color>
+            pixels.resize(config::WIDTH * config::HEIGHT)
+            game Game = Game::create()
+
+            while window.is_open():
+                clock.reset()
+                while window.poll(&event):
+                    if event.kind == EventKind::KEY_UP:
+                        match event.key:
+                            case Key::LEFT:		left = False
+                            case Key::A:		left = False
+                            case Key::RIGHT:	right = False
+                            case Key::D:		right = False
+                            case Key::DOWN:		down = False
+                            case Key::S:		down = False
+                            default:
+                        continue
+                    if event.kind != EventKind::KEY_DOWN:
+                        continue
+                    match event.key:
+                        case Key::ESCAPE:
+                            window.close()
+                        case Key::P:
+                            if not game.dead:
+                                game.paused = not game.paused
+                                fall.reset()
+                        case Key::R:
+                            game = Game::create()
+                            fall.reset()
+                        case Key::LEFT:
+                            left = True
+                            game.shift(-1, 0)
+                            slide.reset()
+                        case Key::A:
+                            left = True
+                            game.shift(-1, 0)
+                            slide.reset()
+                        case Key::RIGHT:
+                            right = True
+                            game.shift(1, 0)
+                            slide.reset()
+                        case Key::D:
+                            right = True
+                            game.shift(1, 0)
+                            slide.reset()
+                        case Key::DOWN:
+                            down = True
+                            game.drop_one()
+                            soft.reset()
+                        case Key::S:
+                            down = True
+                            game.drop_one()
+                            soft.reset()
+                        case Key::UP:
+                            game.rotate()
+                        case Key::W:
+                            game.rotate()
+                        case Key::SPACE:
+                            game.hard()
+                            fall.reset()
+                        default:
+                if not game.paused and not game.dead:
+                    if left and slide.elapsed() >= config::MOVE_MS:
+                        game.shift(-1, 0)
+                        slide.reset()
+                    if right and slide.elapsed() >= config::MOVE_MS:
+                        game.shift(1, 0)
+                        slide.reset()
+                    if down and soft.elapsed() >= config::SOFT_MS:
+                        game.drop_one()
+                        soft.reset()
+                    if fall.elapsed() >= game.drop_ms:
+                        game.drop_one()
+                        fall.reset()
+
+                paint(&pixels, &game)
+
+                match window.draw(&pixels):
+                    case fail(e):
+                        io::err($"{e}\n")
+                        return 1
+                    case pending():
+                    case ok(_):
+                window.present()
+
+                spent i64 = clock.elapsed()
+                if spent < config::FPS_MS:
+                    time::sleep(config::FPS_MS - spent)
+                window.set_title(title(&game))
+            @end
+    return 0
