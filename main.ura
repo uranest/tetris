@@ -1,8 +1,5 @@
 use "@/core"
 
-type Status = Promise<i32>
-
-use "@/posix"
 use "@/graphics"
 use "./src/config"
 use "./src/game"
@@ -18,10 +15,10 @@ fn title(game &Game) String:
 fn play(window &Window) i32:
     arena Heap = Heap::arena(4 * 1024 * 1024)
     event Event
-    clock time::Clock = time::Clock::create()
-    fall time::Clock = time::Clock::create()
-    slide time::Clock = time::Clock::create()
-    soft time::Clock = time::Clock::create()
+    clock time::Clock = time::Clock::new()
+    fall time::Clock = time::Clock::new()
+    slide time::Clock = time::Clock::new()
+    soft time::Clock = time::Clock::new()
     left bool = False
     right bool = False
     down bool = False
@@ -29,7 +26,7 @@ fn play(window &Window) i32:
     @heap arena:
     pixels Array<Color>
     pixels.resize(config::WIDTH * config::HEIGHT)
-    game Game = Game::create()
+    game Game = Game::new()
 
     while window.is_open():
         clock.reset()
@@ -54,7 +51,7 @@ fn play(window &Window) i32:
                         game.paused = not game.paused
                         fall.reset()
                 case Key::R:
-                    game = Game::create()
+                    game = Game::new()
                     fall.reset()
                 case Key::LEFT:
                     left = True
@@ -119,7 +116,7 @@ fn play(window &Window) i32:
     return 0
 
 fn main() i32:
-    match Window::create("tetris", config::WIDTH, config::HEIGHT):
+    match Window::new("tetris", config::WIDTH, config::HEIGHT):
         case fail(e):
             io::err($"{e}\n")
             return 1

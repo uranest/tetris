@@ -9,30 +9,24 @@ fn put(x i32, y i32, value i32):
     self.cells[y * config::COLS + x] = value
 
 fn fits(kind i32, rot i32, x i32, y i32) bool:
-    i i32 = 0
-    while i < 4:
+    for i in Range::new(0, 4):
         cx i32 = x + shape_x(kind, rot, i)
         cy i32 = y + shape_y(kind, rot, i)
         if cx < 0 or cx >= config::COLS or cy >= config::ROWS:
             return False
         if cy >= 0 and self.at(cx, cy) != 0:
             return False
-        i += 1
     return True
 
 fn fill_bag():
     self.bag.clear()
-    i i32 = 0
-    while i < 7:
+    for i in Range::new(0, 7):
         self.bag.push(i)
-        i += 1
-    i = 6
-    while i > 0:
+    for i in Range::new(6, 0):
         j i32 = cstd::rand() % (i + 1)
         tmp i32 = self.bag[i]
         self.bag[i] = self.bag[j]
         self.bag[j] = tmp
-        i -= 1
 
 fn take() i32:
     if self.bag.size == 0:
@@ -58,35 +52,25 @@ fn spawn():
         self.dead = True
 
 fn lock():
-    i i32 = 0
-    while i < 4:
+    for i in Range::new(0, 4):
         cx i32 = self.x + shape_x(self.kind, self.rot, i)
         cy i32 = self.y + shape_y(self.kind, self.rot, i)
         self.put(cx, cy, self.kind + 1)
-        i += 1
 
 fn clear_lines() i32:
     cleared i32 = 0
     y i32 = config::ROWS - 1
     while y >= 0:
         full bool = True
-        x i32 = 0
-        while x < config::COLS:
+        for x in Range::new(0, config::COLS):
             if self.at(x, y) == 0:
                 full = False
-            x += 1
         if full:
-            row i32 = y
-            while row > 0:
-                x = 0
-                while x < config::COLS:
+            for row in Range::new(y, 0):
+                for x in Range::new(0, config::COLS):
                     self.put(x, row, self.at(x, row - 1))
-                    x += 1
-                row -= 1
-            x = 0
-            while x < config::COLS:
+            for x in Range::new(0, config::COLS):
                 self.put(x, 0, 0)
-                x += 1
             cleared += 1
         else:
             y -= 1
@@ -107,13 +91,11 @@ fn settle():
     self.pace()
     self.spawn()
 
-pub fn create() Game:
+pub fn new() Game:
     game Game
     cstd::srand(time::now() as u32)
-    i i32 = 0
-    while i < config::COLS * config::ROWS:
+    for i in Range::new(0, config::COLS * config::ROWS):
         game.cells.push(0)
-        i += 1
     game.fill_bag()
     game.next = game.take()
     game.score = 0

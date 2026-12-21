@@ -4,7 +4,7 @@ use "./config"
 use "./game"
 
 fn ink(r i32, g i32, b i32) Color:
-    return Color::create(r as u8, g as u8, b as u8, 255 as u8)
+    return Color::new(r as u8, g as u8, b as u8, 255 as u8)
 
 fn rgb(id Ink) Color:
     match id:
@@ -42,20 +42,14 @@ fn put(pixels &Array<Color>, x i32, y i32, color Color):
     pixels[y * config::WIDTH + x] = color
 
 fn fill(pixels &Array<Color>, color Color):
-    i i32 = 0
     n i32 = config::WIDTH * config::HEIGHT
-    while i < n:
+    for i in Range::new(0, n):
         pixels[i] = color
-        i += 1
 
 fn box(pixels &Array<Color>, x i32, y i32, w i32, h i32, color Color):
-    py i32 = y
-    while py < y + h:
-        px i32 = x
-        while px < x + w:
+    for py in Range::new(y, y + h):
+        for px in Range::new(x, x + w):
             put(&pixels, px, py, color)
-            px += 1
-        py += 1
 
 fn glyph(ch char) i32:
     match ch:
@@ -87,21 +81,15 @@ fn glyph(ch char) i32:
             return 0
 
 fn stamp(pixels &Array<Color>, text String, x i32, y i32, scale i32, color Color):
-    i i32 = 0
-    while i < text.size:
+    for i in Range::new(0, text.size):
         bits i32 = glyph(text[i])
-        row i32 = 0
-        while row < 5:
-            col i32 = 0
-            while col < 3:
+        for row in Range::new(0, 5):
+            for col in Range::new(0, 3):
                 bit i32 = 14 - (row * 3 + col)
                 on i32 = (bits / (1 << bit)) % 2
                 if on == 1:
                     box(&pixels, x + col * scale, y + row * scale, scale, scale, color)
-                col += 1
-            row += 1
         x += 4 * scale
-        i += 1
 
 fn tile(pixels &Array<Color>, x i32, y i32, color Color):
     px i32 = x * config::CELL
@@ -110,37 +98,29 @@ fn tile(pixels &Array<Color>, x i32, y i32, color Color):
     box(&pixels, px + config::PAD, py + config::PAD, config::CELL - config::PAD * 2, config::CELL - config::PAD * 2, color)
 
 fn paint_board(pixels &Array<Color>, game &Game):
-    y i32 = 0
-    while y < config::ROWS:
-        x i32 = 0
-        while x < config::COLS:
+    for y in Range::new(0, config::ROWS):
+        for x in Range::new(0, config::COLS):
             value i32 = game.cells[y * config::COLS + x]
             if value == 0:
                 box(&pixels, x * config::CELL, y * config::CELL, config::CELL, config::CELL, rgb(Ink::GRID))
                 box(&pixels, x * config::CELL + 1, y * config::CELL + 1, config::CELL - 2, config::CELL - 2, rgb(Ink::BG))
             else:
                 tile(&pixels, x, y, piece(value - 1))
-            x += 1
-        y += 1
 
 fn paint_piece(pixels &Array<Color>, game &Game, kind i32, rot i32, x i32, y i32, color Color):
-    i i32 = 0
-    while i < 4:
+    for i in Range::new(0, 4):
         cx i32 = x + shape_x(kind, rot, i)
         cy i32 = y + shape_y(kind, rot, i)
         if cy >= 0:
             tile(&pixels, cx, cy, color)
-        i += 1
 
 fn paint_next(pixels &Array<Color>, game &Game):
     ox i32 = config::BOARD_W + 36
     oy i32 = 78
-    i i32 = 0
-    while i < 4:
+    for i in Range::new(0, 4):
         cx i32 = shape_x(game.next, 0, i)
         cy i32 = shape_y(game.next, 0, i)
         box(&pixels, ox + cx * 18, oy + cy * 18, 16, 16, piece(game.next))
-        i += 1
 
 fn paint(pixels &Array<Color>, game &Game):
     fill(&pixels, rgb(Ink::PANEL))

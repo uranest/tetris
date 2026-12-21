@@ -1,5 +1,4 @@
 use "@/core"
-use "@/posix"
 use "@/cstd"
 use "./config"
 
