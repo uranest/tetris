@@ -4,7 +4,7 @@ use "./config"
 use "./game"
 
 fn ink(r i32, g i32, b i32) Color:
-    return Color::create(r as u8, g as u8, b as u8, 255 as u8)
+    return Color::new(r as u8, g as u8, b as u8, 255 as u8)
 
 fn rgb(id Ink) Color:
     match id:
